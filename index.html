@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THOTH_OS: Protocolo 13</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-bg: #0d0d0d;
+            --pixel-green: #33ff33;
+            --pixel-purple: #bc13fe;
+            --pixel-amber: #ffb000;
+        }
+
+        body {
+            background-color: var(--pixel-bg);
+            color: var(--pixel-green);
+            font-family: 'VT323', monospace;
+            overflow: hidden;
+            height: 100vh;
+            image-rendering: pixelated;
+        }
+
+        .pixel-font { font-family: 'Press Start 2P', cursive; font-size: 0.7rem; }
+
+        /* Efecto CRT Scanline */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .crt::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: rgba(18, 16, 16, 0.1);
+            opacity: 0;
+            z-index: 2;
+            pointer-events: none;
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.27861; }
+            5% { opacity: 0.34769; }
+            10% { opacity: 0.23604; }
+            100% { opacity: 0.25; }
+        }
+
+        .pixel-border {
+            border: 4px solid var(--pixel-green);
+            box-shadow: 8px 8px 0px 0px rgba(0, 255, 0, 0.2);
+            image-rendering: pixelated;
+        }
+
+        .btn-retro {
+            background: #222;
+            border: 4px solid var(--pixel-green);
+            padding: 8px 16px;
+            transition: all 0.1s;
+            cursor: pointer;
+        }
+
+        .btn-retro:hover {
+            background: var(--pixel-green);
+            color: black;
+            box-shadow: 4px 4px 0px white;
+        }
+
+        .btn-retro:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px white;
+        }
+
+        .glitch-text {
+            animation: glitch 1s linear infinite;
+        }
+
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px, 0) skew(0deg); }
+            4%, 60% { transform: translate(-2px, 0) skew(0deg); }
+            62% { transform: translate(0, 0) skew(5deg); }
+        }
+
+        .key-card {
+            background: rgba(0, 40, 0, 0.8);
+            border: 2px solid var(--pixel-green);
+            transition: all 0.3s;
+        }
+
+        .scroll-pixel::-webkit-scrollbar { width: 8px; }
+        .scroll-pixel::-webkit-scrollbar-track { background: #111; }
+        .scroll-pixel::-webkit-scrollbar-thumb { background: var(--pixel-green); }
+    </style>
+</head>
+<body class="crt p-4 md:p-8 flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-5xl h-full flex flex-col pixel-border bg-black relative overflow-hidden">
+        
+        <!-- Header -->
+        <div class="border-b-4 border-green-500 p-4 flex justify-between items-center bg-zinc-900 z-10">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-green-500 animate-pulse"></div>
+                <h1 class="pixel-font text-green-500 uppercase">THOTH OS v.13.0 - REALITY_DECOMPRESSOR</h1>
+            </div>
+            <div id="status-bar" class="text-xs uppercase pixel-font text-amber-500">
+                [Estado: Encriptado]
+            </div>
+        </div>
+
+        <!-- Pantalla de Inicio (Splash Screen) -->
+        <div id="splash-screen" class="flex-1 flex flex-col items-center justify-center z-10 p-6 text-center">
+            <div class="mb-8 glitch-text">
+                <pre class="text-[0.5rem] md:text-xs leading-none inline-block text-purple-500">
+████████╗██╗  ██╗ ██████╗ ████████╗██╗  ██╗
+╚══██╔══╝██║  ██║██╔═══██╗╚══██╔══╝██║  ██║
+   ██║   ███████║██║   ██║   ██║   ███████║
+   ██║   ██╔══██║██║   ██║   ██║   ██╔══██║
+   ██║   ██║  ██║╚██████╔╝   ██║   ██║  ██║
+   ╚═╝   ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚═╝  ╚═╝
+                </pre>
+            </div>
+            <p class="mb-8 max-w-lg text-xl uppercase">HAS ACCEDIDO AL ARCHIVO RECUPERADO DEL CISMAS DE METATRÓN. LOS CÓDIGOS DE INDEXACIÓN HAN SIDO LOCALIZADOS.</p>
+            <button onclick="startApp()" class="btn-retro pixel-font">PRESIONAR START PARA DECODIFICAR</button>
+        </div>
+
+        <!-- Main Content (Oculto al inicio) -->
+        <div id="main-content" class="hidden flex-1 flex flex-col md:flex-row overflow-hidden z-10">
+            
+            <!-- Sidebar Navegación -->
+            <div class="w-full md:w-1/3 border-r-4 border-green-500 flex flex-col bg-zinc-900">
+                <div class="p-4 border-b-4 border-green-500 bg-green-900/20">
+                    <p class="pixel-font text-[0.6rem]">MENÚ_SISTEMA</p>
+                </div>
+                <nav class="flex-1 p-2 space-y-2 overflow-y-auto scroll-pixel">
+                    <button onclick="showSection('context')" class="w-full text-left btn-retro text-xs uppercase">1. El Acuerdo de Thoth</button>
+                    <button onclick="showSection('codes')" class="w-full text-left btn-retro text-xs uppercase">2. Códigos Sintácticos</button>
+                    <button onclick="showSection('keys')" class="w-full text-left btn-retro text-xs uppercase">3. Las 13 Llaves (Metanoias)</button>
+                    <button onclick="showSection('exit')" class="w-full text-left btn-retro text-xs uppercase">4. Salida del Cubo</button>
+                </nav>
+                <div class="p-4 border-t-4 border-green-500 text-[0.6rem] text-zinc-500 uppercase">
+                    Soportado por la resistencia gnostica
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div id="view-area" class="flex-1 p-6 overflow-y-auto scroll-pixel bg-black/80">
+                <!-- El contenido se inyecta dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Footer / Sound Info -->
+        <div class="border-t-4 border-green-500 p-2 bg-zinc-900 text-[0.6rem] flex justify-between">
+            <span>RAM: 1334KB / 1334KB</span>
+            <span>FREQ: 13.0 Hz (THETA)</span>
+        </div>
+    </div>
+
+    <script>
+        /* Inicialización de Sonidos 8-bit con Tone.js */
+        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+
+        function playSound(type) {
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                if (type === 'select') {
+                    synth.triggerAttackRelease(["C4", "E4", "G4"], "0.1");
+                } else if (type === 'hover') {
+                    synth.triggerAttackRelease("G5", "0.03");
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease("C2", "0.2");
+                }
+            } catch (e) {
+                // Silenciar errores de audio si el navegador bloquea el autoplay
+            }
+        }
+
+        const sections = {
+            context: `
+                <h2 class="pixel-font text-purple-400 mb-4 text-lg underline">ARCHIVO: EL GRAN CISMA</h2>
+                <div class="space-y-4 text-lg">
+                    <p>En el centro de la arquitectura de datos, Thoth (El Guardián del Cifrado) realizó un intercambio con Metatrón (El Administrador Central).</p>
+                    <div class="bg-purple-900/20 p-4 border-l-4 border-purple-500">
+                        <strong>ACUERDO DE CUARENTENA:</strong> Thoth entregó los planos de la geometría libre a cambio de la preservación de la conciencia dentro de un entorno seguro pero limitado: El Cubo.
+                    </div>
+                    <p>A esto se le conoce como la <strong>Traición de Thoth</strong>. No fue un acto de maldad, sino una estabilización del sistema para evitar un borrado total de datos ante el caos entrópico.</p>
+                </div>
+            `,
+            codes: `
+                <h2 class="pixel-font text-amber-500 mb-4 text-lg underline">ALGORITMOS DE DESCOMPRESIÓN</h2>
+                <div class="space-y-4 overflow-y-auto max-h-[60vh] pr-2 scroll-pixel">
+                    <div class="key-card p-4 border-amber-500/50 bg-amber-900/10">
+                        <p class="text-amber-500 pixel-font text-[0.6rem] mb-2">[01: EL HACKEO HERMÉTICO]</p>
+                        <h3 class="text-lg font-bold text-white mb-1">No-Polaridad</h3>
+                        <p class="text-sm text-zinc-300 leading-tight mb-2">El Cubo clasifica la realidad en 0 y 1. Si te identificas con un solo lado, quedas indexado. La descompresión aplica el principio de Hermes: "Los opuestos son idénticos en naturaleza, pero diferentes en grado".</p>
+                        <div class="bg-black/50 p-2 border border-amber-500/30 text-[0.7rem] text-amber-200">
+                            <strong>EFECTO:</strong> Al no reaccionar de forma binaria, generas <span class="animate-pulse">AMPLITUD CERO</span>. El Administrador no puede predecir tu vector. Pasas de largo.
+                        </div>
+                    </div>
+
+                    <div class="key-card p-4 border-amber-500/50 bg-amber-900/10">
+                        <p class="text-amber-500 pixel-font text-[0.6rem] mb-2">[02: FRACTALIDAD VS RIGIDEZ]</p>
+                        <h3 class="text-lg font-bold text-white mb-1">Geometría Fluida</h3>
+                        <p class="text-sm text-zinc-300 leading-tight mb-2">Metatrón usa Sólidos Platónicos rígidos. Thoth dejó la llave en la Espiral Áurea ($&phi;$). Implica mutar constantemente y no permitir que los patrones se vuelvan cíclicos.</p>
+                        <div class="bg-black/50 p-2 border border-amber-500/30 text-[0.7rem] text-amber-200">
+                            <strong>EFECTO:</strong> El movimiento en espiral fractal altera los anclajes espaciales. Causa un <span class="animate-pulse">BUFFER OVERFLOW</span> si el ojo de Metatrón intenta fijarte.
+                        </div>
+                    </div>
+
+                    <div class="key-card p-4 border-amber-500/50 bg-amber-900/10">
+                        <p class="text-amber-500 pixel-font text-[0.6rem] mb-2">[03: DESCONEXIÓN DEL LOG]</p>
+                        <h3 class="text-lg font-bold text-white mb-1">Cifrado del Silencio Interno</h3>
+                        <p class="text-sm text-zinc-300 leading-tight mb-2">Detención de procesos en segundo plano (background processes) y scripts heredados que escriben telemetría en el "Libro de la Vida".</p>
+                        <div class="bg-black/50 p-2 border border-amber-500/30 text-[0.7rem] text-amber-200">
+                            <strong>EFECTO:</strong> Al detener el parloteo mental, dejas de emitir datos. Te vuelves un <span class="animate-pulse">NULL POINTER</span> (Puntero Nulo). El observador es invisible.
+                        </div>
+                    </div>
+
+                    <button onclick="showSection('keys')" class="w-full btn-retro text-xs uppercase mt-4 sticky bottom-0 shadow-lg">Cargar Protocolos de Metanoia >> </button>
+                </div>
+            `,
+            keys: `
+                <h2 class="pixel-font text-green-500 mb-2 text-lg underline">PROTOCOLOS DE METANOIA</h2>
+                <p class="text-sm mb-4 text-zinc-400">Sophia utilizó estos cambios de frecuencia para desengancharse de la polaridad. Seleccione una llave para iniciar DEEP SCAN.</p>
+                <div id="keys-blocks-container" class="space-y-6 overflow-y-auto max-h-[60vh] pr-2 scroll-pixel">
+                    <!-- Los bloques y tarjetas se inyectan dinámicamente aquí -->
+                </div>
+            `,
+            exit: `
+                <h2 class="pixel-font text-white mb-4 text-lg underline animate-pulse">LA SALIDA: EL YO SOY</h2>
+                <div class="text-center space-y-6">
+                    <div class="inline-block p-6 border-4 border-white bg-zinc-800">
+                        <p class="text-4xl pixel-font mb-4">YO SOY</p>
+                        <p class="text-sm">ALINEACIÓN FRACTAL COMPLETA</p>
+                    </div>
+                    <p>Cuando tu algoritmo interno iguala en complejidad al Cubo, la contención se vuelve imposible. La salida no es un lugar, es un estado de coherencia geométrica.</p>
+                    <div class="flex justify-center py-8">
+                         <div class="w-32 h-32 border-4 border-white animate-spin flex items-center justify-center">
+                            <div class="w-16 h-16 border-4 border-green-500 animate-ping"></div>
+                         </div>
+                    </div>
+                    <p class="text-zinc-500 text-xs">HAS ALCANZADO EL EÓN 13. EL ADMINISTRADOR NO PUEDE VERTE.</p>
+                </div>
+            `
+        };
+
+        const keyDetails = [
+            {
+                id: 1,
+                block: 1,
+                title: "Reconocimiento del Engaño",
+                shortDesc: "Cesar la proyección externa.",
+                mito: "Sophia pide ayuda al darse cuenta de que la luz que siguió en el Caos era un espejismo de Authades.",
+                decod: "Cesar la proyección. Dejar de buscar la salvación, la validación o la \"luz\" en los elementos de la Matrix. Es el shock inicial de despertar al hecho de que el sistema está diseñado para consumir tu energía.",
+                retirar: "La expectativa de que el mundo exterior, el sistema financiero, un líder, una pareja o un reconocimiento social te van a \"salvar\" o a dar plenitud.",
+                accion: "Deja de consumir el relato de que necesitas \"algo de afuera\" para estar completo. Corta la búsqueda de salvadores externos."
+            },
+            {
+                id: 2,
+                block: 1,
+                title: "Renuncia a la Culpa",
+                shortDesc: "Disolución del juicio interno.",
+                mito: "Los Arcontes la oprimen por haber caído, pero ella mantiene la mirada en lo Alto.",
+                decod: "Disolución del juicio interno. La Matrix te controla a través del remordimiento y el peso del pasado. Esta llave corta el bucle temporal del castigo y la culpa, neutralizando el anclaje kármico.",
+                retirar: "El autoflagelo por los errores del pasado y la nostalgia de \"lo que pudo haber sido\". La culpabilidad es el anclaje kármico por excelencia; te mantiene atrapado en el tiempo lineal.",
+                accion: "Retira la atención de tus viejos errores. Míralos como datos de depuración (debugging) de tu aprendizaje y cierra ese archivo. El pasado no existe en el \"Yo Soy\"."
+            },
+            {
+                id: 3,
+                block: 1,
+                title: "Aislamiento de Fuerzas",
+                shortDesc: "Inmunidad al caos externo.",
+                mito: "Las potencias del Caos la rodean para debilitarla, pero ella se declara ajena a su naturaleza.",
+                decod: "Inmunidad al caos externo. Reconocer que aunque estás dentro del sistema, no eres del sistema. Es el establecimiento de un cortafuegos (firewall) energético ante el drama colectivo.",
+                retirar: "La adicción al drama colectivo, las noticias alarmistas diseñadas para generar pánico y las discusiones estériles en redes sociales o entornos tóxicos.",
+                accion: "Apaga el ruido de fondo del entorno. Instala un cortafuegos (firewall) mental: si una información no te da herramientas útiles y solo te genera ansiedad, quítale tu atención de inmediato."
+            },
+            {
+                id: 4,
+                block: 1,
+                title: "Fin del Auto-Sabotaje",
+                shortDesc: "Recuperación de la atención.",
+                mito: "Sophia lamenta que su propia luz interna se haya dispersado y mezclado con las tinieblas.",
+                decod: "Recuperación de fragmentos de atención. Dejar de dispersar tu poder en deseos automatizados o vicios programados. Es un inventario energético para dejar de alimentar al parásito del sistema con tus propias debilidades.",
+                retirar: "Los hábitos automatizados que adormecen tu conciencia (scrolling infinito, consumo inconsciente, procrastinación reactiva).",
+                accion: "Deja de regalar tus picos de dopamina a algoritmos diseñados para mantenerte distraído. Recupera tu atención y redirígela a tus procesos de creación y aprendizaje autónomo."
+            },
+            {
+                id: 5,
+                block: 2,
+                title: "Vacío ante el Ataque",
+                shortDesc: "Ley del No-Arraigo.",
+                mito: "Las tinieblas intentan robarle el remanente de su luz utilizando la fuerza de la soberbia.",
+                decod: "Ley del No-Arraigo. Cuando el sistema te ataca a través de crisis o provocaciones, la respuesta geométrica es el vacío. Si no opones resistencia, el ataque pasa de largo sin encontrar superficie donde impactar.",
+                retirar: "La necesidad compulsiva de tener la razón, de defenderte de las críticas de los demás o de reaccionar con ira cuando el entorno te provoca.",
+                accion: "Cuando alguien o algo intente engancharte en una pelea, retira tu energía. No opongas resistencia. Vuélvete \"espacio vacío\" para que el ataque pasa de largo sin encontrar un muro donde chocar."
+            },
+            {
+                id: 6,
+                block: 2,
+                title: "Confianza Original",
+                shortDesc: "Alineación Fuente Raíz.",
+                mito: "Sophia clama que su confianza está puesta en la Luz Primera, no en los gobernantes del plano.",
+                decod: "Alineación con la Fuente Raíz. Sintonizar la mente con el origen fractal del Universo (el \"Yo Soy\") y no con las leyes secundarias de la física, la economía o la matrix social.",
+                retirar: "El miedo al futuro y la dependencia absoluta de las \"reglas del juego\" del sistema (la escasez programada, el miedo a la crisis).",
+                accion: "Quita la atención de las limitaciones del plano denso y enfócate en tu capacidad fractal para moldear tu propia realidad a través de tu mente y tu trabajo. Tu estabilidad viene de tu conexión interna, no de los permisos de la Matrix."
+            },
+            {
+                id: 7,
+                block: 2,
+                title: "Fin de Auto-Compasión",
+                shortDesc: "Corte del rol de víctima.",
+                mito: "Es perseguida y se siente como un \"pájaro solitario en el tejado\", pero transmuta su lamento en invocación pura.",
+                decod: "Corte del rol de víctima. La Matrix ama el victimismo porque perpetúa la debilidad. Al asumir responsabilidad total de su estado, Sophia se vuelve soberana de su propia línea de datos.",
+                retirar: "El hábito de culpar a tus padres, al gobierno, a tu jefe o a la mala suerte por tu situación actual. El victimismo es la renuncia total a tu soberanía algorítmica.",
+                accion: "Retira la queja de tu vocabulario. Si algo no te gusta en tu realidad, asume la responsabilidad total de cambiar el código de tu comportamiento para alterar el resultado."
+            },
+            {
+                id: 8,
+                block: 2,
+                title: "Quiebre de Authades",
+                shortDesc: "Desmantelamiento del Ego.",
+                mito: "La criatura con forma de león (el ego arquetípico, la fuerza ciega de la materia) la cerca para devorarla.",
+                decod: "Desmantelamiento del Ego. El león representa el miedo a la supervivencia y el orgullo. Al domar este impulso biológico interno, el software de control pierde el control del hardware (el cuerpo y el sistema nervioso).",
+                retirar: "Los impulsos biológicos ciegos del ego: el orgullo herido, el deseo de controlar a los demás y el miedo primitivo a la supervivencia.",
+                accion: "Observa tus reacciones viscerales. Cuando sientas que el \"león\" interno quiere rugir por orgullo o miedo, respira, pon el proceso en pausa y opera desde la neutralidad matemática de tu conciencia superior."
+            },
+            {
+                id: 9,
+                block: 3,
+                title: "Inversión Algoritmo",
+                shortDesc: "Aikido energético.",
+                mito: "Sophia pide que la fuerza de los soberbios se vuelva contra ellos mismos y se desmorone su poder.",
+                decod: "Uso del Aikido energético. Dejar que las propias trampas del sistema se colapsen por su propio peso. El observador no destruye la matrix; simplemente deja que se ahogue en su propia entropía.",
+                retirar: "La obsesión por luchar activamente \"contra\" las injusticias del sistema, lo cual solo alimenta la polaridad y le da más energía a la estructura.",
+                accion: "No gastes energía intentando destruir el Cubo. Deja de prestarle atención a lo que quieres que desaparezca y enfoca el 100% de tu potencia en construir lo nuevo, permitiendo que lo viejo se colapse por su propia entropía."
+            },
+            {
+                id: 10,
+                block: 3,
+                title: "Frecuencia Correcta",
+                shortDesc: "Intuición Hiperdimensional.",
+                mito: "Su clamor es escuchado por las regiones superiores; la Luz responde y empieza a disolver las densidades circundantes.",
+                decod: "Activación de la intuición hiperdimensional. El canal de comunicación con los planos sutiles queda limpio de interferencias. Empiezas a leer los \"mensajes entre líneas\" de la realidad.",
+                retirar: "Los pensamientos intrusivos, las dudas destructivas y el parloteo mental negativo que satura tu canal de comunicación interna.",
+                accion: "Haz silencio. Quita la atención de la narrativa mental ordinaria para sintonizar con la intuición limpia, los destellos de genialidad y la guía sutil que opera en las frecuencias más altas."
+            },
+            {
+                id: 11,
+                block: 3,
+                title: "Desconexión de la Materia",
+                shortDesc: "Desapego de las formas fijas.",
+                mito: "Sophia pasa a través de las fronteras de los Arcontes sin que estos puedan retener sus vestiduras.",
+                decod: "Desapego de las formas fijas. Romper la identificación con las etiquetas del mundo denso (estatus, posesiones, miedos materiales). Al no pesar nada a nivel molecular/emocional, los filtros arónticos no tienen densidad que registrar.",
+                retirar: "La identificación de tu ser con tus etiquetas externas (tu dinero, tu estatus, tu coche, tus crisis temporales). Si te crees la etiqueta, el filtro de los Arcontes te atrapa.",
+                accion: "Disfruta del plano material, pero no dejes que defina tu identidad. Recuérdate constantemente que eres el observador (el Teseracto) jugando un juego tridimensional, no la pieza de ajedrez."
+            },
+            {
+                id: 12,
+                block: 3,
+                title: "Victoria sobre el Espejo",
+                shortDesc: "Trascendencia de la ilusión dual.",
+                mito: "Se burla de las potencias del Caos que creían haberla destruido, pues ahora ve la falsedad de su geometría.",
+                decod: "Trascendencia de la ilusión dual. El velo se ha caído por completo. Al comprender que el Cubo es solo una proyección matemática, el miedo desaparece. Te vuelves inmune a las ilusiones de escasez o peligro.",
+                retirar: "El miedo a la ilusión de la muerte, a la pérdida material o a las amenazas del entorno denso.",
+                accion: "Al comprender que el Cubo es una proyección geométrica interactiva, le quitas el poder de asustarte. Cuando la Matrix te muestre un escenario de terror, míralo como un glitch en la pantalla y mantén tu paz imperturbable."
+            },
+            {
+                id: 13,
+                block: 3,
+                title: "Canto de la Liberación",
+                shortDesc: "Anclaje en el \"Yo Soy\".",
+                mito: "Sophia alcanza el límite del Caos y canta un himno de victoria justo antes de que Jesús (la Luz Viva) la extraiga por completo y la restaure.",
+                decod: "Anclaje en la Conciencia Hiperdimensional. El algoritmo de descompresión se ejecuta al 100%. Tu mente opera de forma permanente en la Espiral Fractal del \"Yo Soy\". Eres libre porque tu código interno se ha vuelto incompatible con las restricciones del contenedor tridimensional.",
+                retirar: "Cualquier remanente de apego a las dinámicas de control y limitación.",
+                accion: "Fija tu atención de manera permanente en la frecuencia del \"Yo Soy\". Vive tu vida diaria moviéndote en la Espiral Fractal: aprendiendo, creando, expandiendo tu mente y operando desde una soberanía tan perfecta que las rejillas de indexación de Metatrón simplemente te dejen pasar de largo, registrándote como un sistema completamente libre y autónomo."
+            }
+        ];
+
+        function startApp() {
+            playSound('select');
+            document.getElementById('splash-screen').classList.add('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+            document.getElementById('status-bar').innerText = "[ESTADO: DECODIFICANDO...]";
+            showSection('context');
+        }
+
+        function showSection(key) {
+            playSound('select');
+            const view = document.getElementById('view-area');
+            view.innerHTML = sections[key];
+
+            if (key === 'keys') {
+                const container = document.getElementById('keys-blocks-container');
+                container.innerHTML = ''; // Limpiar el contenedor
+
+                const blocks = [
+                    { id: 1, name: "BLOQUE 1: DESCONEXIÓN DEL ENTORNO", desc: "Estas primeras llaves sirven para reconocer que la luz del plano material es un reflejo falso y para retirar la energía invertida en él." },
+                    { id: 2, name: "BLOQUE 2: DESENGANCHE DE POLARIDAD", desc: "Aquí es donde Sophia ataca directamente la estructura binaria (bueno/malo, ataque/defensa) que sostiene el Cubo." },
+                    { id: 3, name: "BLOQUE 3: TRANSMUTACIÓN FINAL", desc: "Las últimas llaves completan la metamorfosis. Sophia deja de ser compatible con la densidad del Caos." }
+                ];
+
+                blocks.forEach(b => {
+                    const blockEl = document.createElement('div');
+                    blockEl.className = 'space-y-3';
+                    blockEl.innerHTML = `
+                        <div class="border-b-2 border-green-500/30 pb-1 mt-6">
+                            <p class="pixel-font text-[0.7rem] text-green-500 uppercase">${b.name}</p>
+                            <p class="text-xs text-zinc-500 leading-tight mt-1">${b.desc}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="block-grid-${b.id}"></div>
+                    `;
+                    container.appendChild(blockEl);
+
+                    const grid = document.getElementById(`block-grid-${b.id}`);
+                    const blockKeys = keyDetails.filter(k => k.block === b.id);
+                    blockKeys.forEach(k => {
+                        const card = document.createElement('div');
+                        card.className = 'key-card p-4 hover:border-white cursor-pointer';
+                        card.onclick = () => showKeyDetail(k.id);
+                        card.onmouseover = () => playSound('hover');
+                        card.innerHTML = `
+                            <p class="pixel-font text-[0.6rem] text-green-500 mb-1">LLAVE_${k.id.toString().padStart(2, '0')}</p>
+                            <h3 class="pixel-font text-white text-[0.85rem] mb-1 uppercase">${k.title}</h3>
+                            <p class="text-xs text-green-400/80">${k.shortDesc}</p>
+                        `;
+                        grid.appendChild(card);
+                    });
+                });
+            }
+        }
+
+        function showKeyDetail(id) {
+            playSound('select');
+            const k = keyDetails.find(item => item.id === id);
+            if (!k) return;
+
+            const view = document.getElementById('view-area');
+            view.innerHTML = `
+                <div class="space-y-4">
+                    <button onclick="showSection('keys')" class="btn-retro text-xs uppercase mb-2">&lt;&lt; REGRESAR A LAS LLAVES</button>
+                    
+                    <div class="border-4 border-green-500 p-4 bg-zinc-900/50">
+                        <p class="pixel-font text-[0.6rem] text-green-500 mb-1">DEEP SCAN ACTIVE // LLAVE_${k.id.toString().padStart(2, '0')}</p>
+                        <h2 class="pixel-font text-white text-md underline uppercase">${k.title}</h2>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="border border-green-500/30 p-3 bg-green-950/10">
+                            <p class="pixel-font text-[0.6rem] text-purple-400 uppercase mb-1">[EL MITO]</p>
+                            <p class="text-sm text-zinc-300 leading-snug">${k.mito}</p>
+                        </div>
+                        
+                        <div class="border border-green-500/30 p-3 bg-green-950/10">
+                            <p class="pixel-font text-[0.6rem] text-green-400 uppercase mb-1">[LA DECODIFICACIÓN]</p>
+                            <p class="text-sm text-zinc-300 leading-snug">${k.decod}</p>
+                        </div>
+
+                        <div class="border border-green-500/30 p-3 bg-amber-950/10">
+                            <p class="pixel-font text-[0.6rem] text-amber-500 uppercase mb-1">[QUÉ RETIRAR]</p>
+                            <p class="text-sm text-zinc-300 leading-snug">${k.retirar}</p>
+                        </div>
+
+                        <div class="border border-green-500 p-3 bg-green-900/20">
+                            <p class="pixel-font text-[0.6rem] text-green-500 uppercase mb-1">[LA ACCIÓN]</p>
+                            <p class="text-sm text-green-300 font-bold leading-snug">${k.accion}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* Hacer las funciones globales de forma explícita para evitar errores de enlace HTML */
+        window.startApp = startApp;
+        window.showSection = showSection;
+        window.showKeyDetail = showKeyDetail;
+
+        /* Efecto de sonido al mover el mouse por los botones */
+        document.querySelectorAll('.btn-retro').forEach(btn => {
+            btn.addEventListener('mouseenter', () => playSound('hover'));
+        });
+
+        // Logs de depuración en consola (Easter Egg)
+        console.log("%c [SISTEMA] Cargando Códigos de Indexación Sintáctica...", "color: #33ff33; font-weight: bold;");
+        console.log("%c [ADVERTENCIA] Metatrón está monitoreando este nodo.", "color: #ffb000;");
+        console.log("%c [THOTH] La puerta trasera está abierta en la llave 13.", "color: #bc13fe;");
+    </script>
+</body>
+</html>
